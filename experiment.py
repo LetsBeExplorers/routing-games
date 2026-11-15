@@ -16,7 +16,8 @@ from routing_game import TooBigError
 # columns of the output CSV, one row per game
 FIELDS = ["num_nodes", "p", "num_players", "road_mix", "seed",
           "ratio", "worst_ne_cost", "best_ne_cost", "opt_cost",
-          "num_ne", "unique_ne", "all_ne_optimal", "num_profiles", "seconds"]
+          "num_ne", "unique_ne", "all_ne_optimal", "num_profiles", "seconds", 
+          "paths_per_player", "trivial"]
 
 
 def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500_000):
@@ -42,7 +43,8 @@ def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500
             "seed": game_seed, "ratio": r.ratio, "worst_ne_cost": r.worst_ne_cost,
             "best_ne_cost": r.best_ne_cost, "opt_cost": r.opt_cost, "num_ne": r.num_ne,
             "unique_ne": r.num_ne == 1, "all_ne_optimal": r.all_ne_optimal,
-            "num_profiles": r.num_profiles, "seconds": time.perf_counter() - start,
+            "num_profiles": r.num_profiles, "seconds": time.perf_counter() - start, 
+            "paths_per_player": r.paths_per_player, "trivial": max(r.paths_per_player) == 1,
         })
     return rows, skipped
 
