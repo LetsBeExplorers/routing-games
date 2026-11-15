@@ -17,11 +17,11 @@ from routing_game import TooBigError
 FIELDS = ["num_nodes", "p", "num_players", "road_mix", "seed",
           "ratio", "worst_ne_cost", "best_ne_cost", "opt_cost",
           "num_ne", "unique_ne", "all_ne_optimal", "num_profiles", "seconds", 
-          "paths_per_player", "trivial"]
+          "paths_per_player", "trivial", "skipped"]
 
 
 def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500_000):
-    """Returns (rows, num_skipped). Games too big to brute-force are skipped and counted."""
+    """Returns (rows, num_skipped). Games too big to brute-force are recorded with skipped=True."""
     rows, skipped = [], 0
     for g in range(num_games):
         # each game gets its own seed, so any single game can be recreated later
@@ -35,6 +35,10 @@ def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500
             r = game.solve(max_profiles=max_profiles)
         except TooBigError:
             skipped += 1
+            rows.append({
+                "num_nodes": num_nodes, "p": p, "num_players": num_players, "road_mix": road_mix,
+                "seed": game_seed, ,"paths_per_player": r.paths_per_player, "skipped": True,
+            })
             continue
 
         # record the settings and results for this game
@@ -45,6 +49,7 @@ def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500
             "unique_ne": r.num_ne == 1, "all_ne_optimal": r.all_ne_optimal,
             "num_profiles": r.num_profiles, "seconds": time.perf_counter() - start, 
             "paths_per_player": r.paths_per_player, "trivial": max(r.paths_per_player) == 1,
+            "skipped": False
         })
     return rows, skipped
 
@@ -65,18 +70,19 @@ def save(rows, path, append=False):
 
 def summarize(rows, skipped):
     """Print summary statistics for a batch of games."""
-    n = len(rows)
-    ratios = sorted(r["ratio"] for r in rows)
+    solved = [r for r in rows if not r["skipped"]]
+    n = len(solved)
+    ratios = sorted(r["ratio"] for r in solved)
     print(f"games solved: {n}   skipped (too big): {skipped}")
     # nothing to summarize if every game was skipped
     if n == 0:
         return
     print(f"average ratio: {sum(ratios)/n:.4f}   median: {ratios[n//2]:.4f}   max: {ratios[-1]:.4f}")
     # 1e-9 tolerance for floating-point error
-    print(f"ratio exactly 1: {sum(r['ratio'] <= 1 + 1e-9 for r in rows)/n:.1%}")
-    print(f"unique equilibrium: {sum(r['unique_ne'] for r in rows)/n:.1%}   "
-          f"every equilibrium optimal: {sum(r['all_ne_optimal'] for r in rows)/n:.1%}")
-    print(f"average seconds per game: {sum(r['seconds'] for r in rows)/n:.4f}")
+    print(f"ratio exactly 1: {sum(r['ratio'] <= 1 + 1e-9 for r in solved)/n:.1%}")
+    print(f"unique equilibrium: {sum(r['unique_ne'] for r in solved)/n:.1%}   "
+          f"every equilibrium optimal: {sum(r['all_ne_optimal'] for r in solved)/n:.1%}")
+    print(f"average seconds per game: {sum(r['seconds'] for r in solved)/n:.4f}")
 
 
 # runs only when this file is run directly, not when imported
