@@ -47,15 +47,16 @@ def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500
     return rows, skipped
 
 
-def save(rows, path):
-    """Append rows to a CSV file, writing the header only if the file is new."""
+def save(rows, path, append=False):
+    """Write rows to a CSV. Overwrites the file unless append=True."""
     # create the results folder if needed
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    new = not os.path.exists(path)
-    # "a" = append, so several runs can add to the same file
-    with open(path, "a", newline="") as f:
+    # header needed if overwriting, or if appending to a file that doesn't exist yet
+    write_header = not append or not os.path.exists(path)
+    mode = "a" if append else "w"
+    with open(path, mode, newline="") as f:
         w = csv.DictWriter(f, fieldnames=FIELDS)
-        if new:
+        if write_header:
             w.writeheader()
         w.writerows(rows)
 
@@ -87,11 +88,12 @@ if __name__ == "__main__":
     ap.add_argument("--games", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", default=None)
+    ap.add_argument("--append", action="store_true")
     args = ap.parse_args()
 
     rows, skipped = run(args.nodes, args.p, args.players, args.mix, args.games, args.seed)
     summarize(rows, skipped)
     # save to CSV only if --out was given
     if args.out:
-        save(rows, args.out)
+        save(rows, args.out, append=args.append)
         print("saved to", args.out)
