@@ -7,7 +7,7 @@ OUT = "results/experiment_a.csv"
 NODES = [4, 5, 6]
 PS = [0.3, 0.5, 0.7]
 PLAYERS = [2, 3, 4, 5]
-GAMES = 20  # test run; change to 1000 for the real experiment
+GAMES = 1000
 
 # check if output file already exists. If so, delete it
 if os.path.exists(OUT):
