@@ -37,7 +37,7 @@ def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500
             skipped += 1
             rows.append({
                 "num_nodes": num_nodes, "p": p, "num_players": num_players, "road_mix": road_mix,
-                "seed": game_seed, "paths_per_player": r.paths_per_player, "skipped": True,
+                "seed": game_seed, "paths_per_player": [len(S) for S in game.strategies], "skipped": True,
             })
             continue
 
