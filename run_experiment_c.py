@@ -8,7 +8,7 @@ MAX_PROFILES = 50_000_000
 SIZES = {0.3: range(4, 10)}
 PLAYERS = [3, 4, 5, 6]
 MIXES = ["baseline", "congestion"]
-GAMES = 20
+GAMES = 1000
 
 # check if output file already exists. If so, delete it
 if os.path.exists(OUT):
