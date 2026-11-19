@@ -5,8 +5,9 @@ from experiment import run, save, summarize
 OUT = "results/experiment_c.csv"
 
 MAX_PROFILES = 50_000_000
-SIZES = {0.3: range(4, 13), 0.7: range(4, 8), 0.5: range(4, 10)}
-PLAYERS = [2, 3]
+SIZES = {0.3: range(4, 11)}
+PLAYERS = [3, 4, 5]
+MIXES = ["baseline", "congestion"]
 GAMES = 20
 
 # check if output file already exists. If so, delete it
