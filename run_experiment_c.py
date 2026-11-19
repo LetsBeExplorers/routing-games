@@ -1,12 +1,12 @@
-"""Experiment C: how larger network sizes affect equilibrium quality (baseline roads)."""
+"""Experiment C: how larger network sizes affect equilibrium quality."""
 import os
 from experiment import run, save, summarize
 
 OUT = "results/experiment_c.csv"
 
 MAX_PROFILES = 50_000_000
-SIZES = {0.3: range(4, 11)}
-PLAYERS = [3, 4, 5]
+SIZES = {0.3: range(4, 10)}
+PLAYERS = [3, 4, 5, 6]
 MIXES = ["baseline", "congestion"]
 GAMES = 20
 
@@ -18,7 +18,8 @@ if os.path.exists(OUT):
 for p, node_range in SIZES.items():
     for num_nodes in node_range:
         for num_players in PLAYERS:
-            rows, skipped = run(num_nodes, p, num_players, "baseline", GAMES, max_profiles=MAX_PROFILES)
-            print(f"nodes={num_nodes}\tp={p}\tplayers={num_players}")
-            summarize(rows, skipped)
-            save(rows, OUT, append=True)
+            for mix in MIXES:
+                rows, skipped = run(num_nodes, p, num_players, mix, GAMES, max_profiles=MAX_PROFILES)
+                print(f"nodes={num_nodes}\tp={p}\tplayers={num_players}\tmix={mix}")
+                summarize(rows, skipped)
+                save(rows, OUT, append=True)
