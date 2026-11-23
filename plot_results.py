@@ -18,7 +18,7 @@ GRAY = "#6b6b6b"
 INK = "#111111"
 plt.rcParams.update({
     "font.family": "Liberation Sans",
-    "font.size": 15,
+    "font.size": 19,
     "axes.edgecolor": INK,
     "axes.labelcolor": INK,
     "xtick.color": INK,
@@ -55,15 +55,22 @@ driver_colors = {3: GOLD, 4: DARK_GOLD, 5: GRAY, 6: INK}
 for ax, mix, title in zip(axes, ["baseline", "congestion"], ["Baseline roads", "Congestion-only roads"]):
     sub = solved_c[solved_c.road_mix == mix]
     table = sub.groupby(["num_players", "num_nodes"]).ratio.apply(pct_inefficient).unstack(0)
+    # label each line at its right end instead of using a legend,
+    # nudging labels apart so they never overlap
+    label_y = {}
+    for drivers in sorted(driver_colors, key=lambda d: table[d].iloc[-1]):
+        y = table[drivers].iloc[-1]
+        if label_y:
+            y = max(y, max(label_y.values()) + 5.5)
+        label_y[drivers] = y
     for drivers, color in driver_colors.items():
         ax.plot(table.index, table[drivers], marker="o", lw=3, ms=7, color=color)
-        # label each line at its right end instead of using a legend
-        ax.text(table.index[-1] + 0.15, table[drivers].iloc[-1], f"{drivers} drivers",
-                color=color, va="center", fontsize=13, fontweight="bold")
-    ax.set_title(title, fontsize=17, fontweight="bold", color=INK)
+        ax.text(table.index[-1] + 0.15, label_y[drivers], f"{drivers} drivers",
+                color=color, va="center", fontsize=17, fontweight="bold")
+    ax.set_title(title, fontsize=21, fontweight="bold", color=INK)
     ax.set_xlabel("Towns in the network")
     ax.set_xticks(table.index)
-    ax.set_xlim(table.index[0] - 0.3, table.index[-1] + 1.6)
+    ax.set_xlim(table.index[0] - 0.3, table.index[-1] + 2.1)
     ax.grid(axis="y", color="#dddddd")
 axes[0].set_ylabel("% of games with an\ninefficient equilibrium")
 axes[0].set_ylim(0, 50)
