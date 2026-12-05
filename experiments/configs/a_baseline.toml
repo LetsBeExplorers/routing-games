@@ -1,0 +1,11 @@
+name = "a_baseline"
+description = "Baseline roads, small maps"
+seed = 0
+games_per_setting = 1000
+max_profiles = 500_000
+
+[grid]
+towns = [4, 5, 6]
+drivers = [2, 3, 4, 5]
+p = [0.3, 0.5, 0.7]
+road_mix = ["baseline"]

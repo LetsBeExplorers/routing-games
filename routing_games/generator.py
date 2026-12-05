@@ -12,7 +12,7 @@ Parameters:
                  "free":       a = 0,      b = 0
 """
 import random
-from routing_game import RoutingGame
+from routing_games.game import RoutingGame
 
 ROAD_MIXES = {
     # every road has a random congestion cost and a random fixed cost
