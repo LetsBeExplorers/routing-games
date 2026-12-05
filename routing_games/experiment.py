@@ -10,7 +10,7 @@ import os
 import random
 import time
 
-from generator import random_game
+from routing_games.generator import random_game
 from routing_games.game import TooBigError
 
 # columns of the output CSV, one row per game
