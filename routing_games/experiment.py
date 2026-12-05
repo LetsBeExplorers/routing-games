@@ -11,7 +11,7 @@ import random
 import time
 
 from generator import random_game
-from routing_game import TooBigError
+from routing_games.game import TooBigError
 
 # columns of the output CSV, one row per game
 FIELDS = ["num_nodes", "p", "num_players", "road_mix", "seed",
