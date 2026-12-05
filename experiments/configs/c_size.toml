@@ -1,0 +1,11 @@
+name = "c_size"
+description = "Larger maps at p = 0.3, two road mixes"
+seed = 0
+games_per_setting = 1000
+max_profiles = 50_000_000
+
+[grid]
+towns = [4, 5, 6, 7, 8, 9]
+drivers = [3, 4, 5, 6]
+p = [0.3]
+road_mix = ["baseline", "congestion"]
