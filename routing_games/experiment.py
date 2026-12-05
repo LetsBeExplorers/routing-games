@@ -20,38 +20,34 @@ FIELDS = ["num_nodes", "p", "num_players", "road_mix", "seed",
           "paths_per_player", "trivial", "skipped"]
 
 
-def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500_000):
-    """Returns (rows, num_skipped). Games too big to brute-force are recorded with skipped=True."""
-    rows, skipped = [], 0
-    for g in range(num_games):
-        # each game gets its own seed, so any single game can be recreated later
-        game_seed = seed * 1_000_000 + g
-        rng = random.Random(game_seed)
-        game = random_game(num_nodes, p, num_players, road_mix, rng)
+def play_one(num_nodes, p, num_players, road_mix, game_seed, max_profiles=500_000):
+    """Build and solve one game from its seed. Returns its CSV row."""
+    rng = random.Random(game_seed)
+    game = random_game(num_nodes, p, num_players, road_mix, rng)
+    settings = {"num_nodes": num_nodes, "p": p, "num_players": num_players,
+                "road_mix": road_mix, "seed": game_seed}
 
-        # solve and time it; skip games with too many path combinations
-        start = time.perf_counter()
-        try:
-            r = game.solve(max_profiles=max_profiles)
-        except TooBigError:
-            skipped += 1
-            rows.append({
-                "num_nodes": num_nodes, "p": p, "num_players": num_players, "road_mix": road_mix,
-                "seed": game_seed, "paths_per_player": [len(S) for S in game.strategies], "skipped": True,
-            })
-            continue
+    # solve and time it; skip games with too many path combinations
+    start = time.perf_counter()
+    try:
+        r = game.solve(max_profiles=max_profiles)
+    except TooBigError:
+        return {**settings, "paths_per_player": [len(S) for S in game.strategies],
+                "skipped": True}
 
-        # record the settings and results for this game
-        rows.append({
-            "num_nodes": num_nodes, "p": p, "num_players": num_players, "road_mix": road_mix,
-            "seed": game_seed, "ratio": r.ratio, "worst_ne_cost": r.worst_ne_cost,
+    return {**settings, "ratio": r.ratio, "worst_ne_cost": r.worst_ne_cost,
             "best_ne_cost": r.best_ne_cost, "opt_cost": r.opt_cost, "num_ne": r.num_ne,
             "unique_ne": r.num_ne == 1, "all_ne_optimal": r.all_ne_optimal,
-            "num_profiles": r.num_profiles, "seconds": time.perf_counter() - start, 
-            "paths_per_player": r.paths_per_player, "trivial": max(r.paths_per_player) == 1,
-            "skipped": False
-        })
-    return rows, skipped
+            "num_profiles": r.num_profiles, "seconds": time.perf_counter() - start,
+            "paths_per_player": r.paths_per_player,
+            "trivial": max(r.paths_per_player) == 1, "skipped": False}
+
+
+def run(num_nodes, p, num_players, road_mix, num_games, seed=0, max_profiles=500_000):
+    """Returns (rows, num_skipped) for one setting, one game at a time."""
+    rows = [play_one(num_nodes, p, num_players, road_mix, seed * 1_000_000 + g, max_profiles)
+            for g in range(num_games)]
+    return rows, sum(r["skipped"] for r in rows)
 
 
 def save(rows, path, append=False):
