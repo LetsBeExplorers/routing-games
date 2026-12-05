@@ -18,11 +18,23 @@ def main(config_path, workers):
     if os.path.exists(out):
         os.remove(out)
 
-    # same order as the old scripts: towns, p, drivers, mix
-    settings = list(itertools.product(g["towns"], g["p"], g["drivers"], g["road_mix"]))
+    # p directly, or from a fixed average out-degree: p = avg_degree / (towns - 1)
+    density = [("p", x) for x in g["p"]] if "p" in g else [("avg_degree", x) for x in g["avg_degree"]]
+    trips = g.get("trips", ["random"])
+    costs = g.get("costs", ["uniform"])
+
+    # same order as the old scripts: towns, density, drivers, mix (then new options)
+    settings = list(itertools.product(g["towns"], density, g["drivers"], g["road_mix"], trips, costs))
     games = cfg["games_per_setting"]
-    tasks = [(i, (n, p, k, mix, cfg["seed"] * 1_000_000 + j, cfg["max_profiles"]))
-             for i, (n, p, k, mix) in enumerate(settings) for j in range(games)]
+    tasks = []
+    for i, (n, (kind, x), k, mix, tr, co) in enumerate(settings):
+        p = x if kind == "p" else x / (n - 1)
+        if p > 1:
+            raise ValueError(f"avg_degree {x} is impossible with {n} towns")
+        deg = x if kind == "avg_degree" else None
+        for j in range(games):
+            tasks.append((i, (n, p, k, mix, cfg["seed"] * 1_000_000 + j,
+                              cfg["max_profiles"], tr, co, deg)))
 
     done = {i: [] for i in range(len(settings))}
     next_to_save = 0
@@ -32,8 +44,8 @@ def main(config_path, workers):
             # save finished settings in their original order
             while next_to_save < len(settings) and len(done[next_to_save]) == games:
                 rows = sorted(done.pop(next_to_save), key=lambda r: r["seed"])
-                n, p, k, mix = settings[next_to_save]
-                print(f"towns={n}\tp={p}\tdrivers={k}\tmix={mix}")
+                n, (kind, x), k, mix, tr, co = settings[next_to_save]
+                print(f"towns={n}\t{kind}={x}\tdrivers={k}\tmix={mix}\ttrips={tr}\tcosts={co}")
                 summarize(rows, sum(r["skipped"] for r in rows))
                 save(rows, out, append=True)
                 next_to_save += 1

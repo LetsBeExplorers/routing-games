@@ -28,17 +28,27 @@ ROAD_MIXES = {
 }
 
 
-def random_cost(kind, rng):
+def draw(dist, rng):
+    """One random cost coefficient from the chosen distribution."""
+    if dist == "uniform":
+        return rng.random()
+    if dist == "exponential":
+        return rng.expovariate(1.0)
+    if dist == "lognormal":
+        return rng.lognormvariate(0.0, 1.0)
+    raise ValueError(dist)
+
+
+def random_cost(kind, rng, dist="uniform"):
     """Random (a, b) cost coefficients for a road of the given type."""
     if kind == "general":
-        return (rng.random(), rng.random())
+        return (draw(dist, rng), draw(dist, rng))
     if kind == "congestion":
-        return (rng.random(), 0.0)  # cost only from traffic
+        return (draw(dist, rng), 0.0)  # cost only from traffic
     if kind == "fixed":
-        return (0.0, rng.random())  # constant cost, never congested
+        return (0.0, draw(dist, rng))  # constant cost, never congested
     if kind == "free":
         return (0.0, 0.0)
-    # unknown road type
     raise ValueError(kind)
 
 
@@ -59,42 +69,42 @@ def reachable(out, s, t):
     return False
 
 
-def random_game(num_nodes, p, num_players, road_mix="baseline", rng=None, max_tries=1000):
+def random_game(num_nodes, p, num_players, road_mix="baseline", rng=None,
+                max_tries=1000, trips="random", costs="uniform"):
     """
     Build a random game. Graphs where some player has no path are discarded and redrawn.
-    Returns a RoutingGame.
+    trips: "random" (each player gets their own start/destination) or "same" (all share one).
+    Returns a RoutingGame; game.redraws says how many maps were discarded first.
     """
-    # seeded rng = reproducible games
     rng = rng or random.Random()
-
-    # road mix: a name from ROAD_MIXES or a custom dict
     mix = ROAD_MIXES[road_mix] if isinstance(road_mix, str) else road_mix
     kinds, weights = list(mix.keys()), list(mix.values())
 
-    for _ in range(max_tries):
+    for attempt in range(max_tries):
         # build the map: each road exists with probability p
         edges = {}
         for u in range(num_nodes):
             for v in range(num_nodes):
                 if u != v and rng.random() < p:
-                    # pick road type, then its cost
                     kind = rng.choices(kinds, weights)[0]
-                    edges[(u, v)] = random_cost(kind, rng)
+                    edges[(u, v)] = random_cost(kind, rng, costs)
 
-        # neighbors of each node, for the reachability check
         out = {v: [] for v in range(num_nodes)}
         for (u, v) in edges:
             out[u].append(v)
 
-        # pick each player's trip (start != destination)
-        players = []
-        for _ in range(num_players):
-            s, t = rng.sample(range(num_nodes), 2)
-            players.append((s, t))
+        # pick trips (start != destination)
+        if trips == "random":
+            players = [tuple(rng.sample(range(num_nodes), 2)) for _ in range(num_players)]
+        elif trips == "same":
+            players = [tuple(rng.sample(range(num_nodes), 2))] * num_players
+        else:
+            raise ValueError(trips)
 
         # keep the game only if every player can reach their destination
         if all(reachable(out, s, t) for (s, t) in players):
-            return RoutingGame(num_nodes, edges, players)
+            game = RoutingGame(num_nodes, edges, players)
+            game.redraws = attempt
+            return game
 
-    # p too small: no valid game found
     raise RuntimeError("Could not generate a connected game; try a larger p.")
