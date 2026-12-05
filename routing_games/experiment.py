@@ -17,7 +17,7 @@ from routing_games.game import TooBigError
 FIELDS = ["num_nodes", "p", "avg_degree", "num_players", "road_mix", "trips", "costs",
           "seed", "redraws", "ratio", "worst_ne_cost", "best_ne_cost", "opt_cost",
           "num_ne", "unique_ne", "all_ne_optimal", "num_profiles", "seconds",
-          "paths_per_player", "trivial", "skipped"]
+          "paths_per_player", "trivial", "skipped","num_ne_outcomes", "worst_ne_slack",]
 
 
 def play_one(num_nodes, p, num_players, road_mix, game_seed, max_profiles=500_000,
@@ -39,6 +39,7 @@ def play_one(num_nodes, p, num_players, road_mix, game_seed, max_profiles=500_00
 
     return {**settings, "ratio": r.ratio, "worst_ne_cost": r.worst_ne_cost,
             "best_ne_cost": r.best_ne_cost, "opt_cost": r.opt_cost, "num_ne": r.num_ne,
+            "num_ne_outcomes": r.num_ne_outcomes, "worst_ne_slack": r.worst_ne_slack,
             "unique_ne": r.num_ne == 1, "all_ne_optimal": r.all_ne_optimal,
             "num_profiles": r.num_profiles, "seconds": time.perf_counter() - start,
             "paths_per_player": r.paths_per_player,

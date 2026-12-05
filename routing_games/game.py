@@ -33,6 +33,8 @@ class GameResult:
     all_ne_optimal: bool    # True if every equilibrium achieves the optimal total cost
     num_profiles: int       # how many path combinations were checked
     paths_per_player: list  # how many path choices each player had
+    num_ne_outcomes: int    # equilibria counted as outcomes (who takes which route, by trip)
+    worst_ne_slack: float   # in the worst equilibrium: smallest gain any player is from switching (0 = tie)
 
 
 class RoutingGame:
@@ -114,6 +116,18 @@ class RoutingGame:
                     return False
         return True
 
+    def slack(self, paths, load, costs):
+        """Smallest extra cost any player would pay by switching (0 means some player is tied)."""
+        best = float("inf")
+        for i in range(len(paths)):
+            current = set(paths[i])
+            for alt in self.strategies[i]:
+                if alt == paths[i]:
+                    continue
+                alt_cost = sum(self.edge_cost(e, load[e] if e in current else load[e] + 1) for e in alt)
+                best = min(best, alt_cost - costs[i])
+        return best
+
     def profile_checks(self, max_profiles):
         """Make sure every player has a path and the game is small enough to brute-force.
         Returns each player's number of paths and the total number of profiles."""
@@ -131,9 +145,10 @@ class RoutingGame:
             raise TooBigError(f"{num_profiles} profiles exceeds limit of {max_profiles}")
         return counts, num_profiles
 
-    def build_result(self, ne_costs, opt_cost, counts, num_profiles):
-        """Turn the collected equilibrium costs and optimum into a GameResult."""
-
+    def build_result(self, ne, opt_cost, counts, num_profiles):
+        """Turn the collected equilibria and optimum into a GameResult.
+        ne: list of (total cost, outcome, slack), one per equilibrium."""
+        ne_costs = [c for c, _, _ in ne]
         worst = max(ne_costs)
         best = min(ne_costs)
         # If the optimum costs 0, every player has a completely free path available,
@@ -152,6 +167,9 @@ class RoutingGame:
             all_ne_optimal=all(c <= opt_cost + TOL for c in ne_costs),
             num_profiles=num_profiles,
             paths_per_player=counts,
+            num_ne_outcomes=len({o for _, o, _ in ne}),
+            # slack of the worst equilibrium (the most fragile one if several tie for worst)
+            worst_ne_slack=min(s for c, _, s in ne if c >= worst - TOL),
         )
 
     def solve(self, max_profiles=500_000):
@@ -160,6 +178,7 @@ class RoutingGame:
 
         ne_costs = []
         opt_cost = float("inf")
+        ne = []  # (total cost, outcome, slack) per equilibrium
 
         # find all the paths, calculate cost, and check if they are NE
         for profile in itertools.product(*[range(c) for c in counts]):
@@ -171,6 +190,7 @@ class RoutingGame:
             opt_cost = min(opt_cost, total)
 
             if self.is_equilibrium(paths, load, player_cost):
-                ne_costs.append(total)
+                outcome = tuple(sorted(zip(self.players, paths)))
+                ne.append((total, outcome, self.slack(paths, load, player_cost)))
 
-        return self.build_result(ne_costs, opt_cost, counts, num_profiles)
+        return self.build_result(ne, opt_cost, counts, num_profiles)
