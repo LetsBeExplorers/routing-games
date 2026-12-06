@@ -8,4 +8,4 @@ max_profiles = 500_000
 towns = [4, 5, 6]
 drivers = [2, 3, 4, 5]
 p = [0.3, 0.5, 0.7]
-road_mix = ["baseline", "congestion", "congestion_free", "with_fixed", "all_types"]
+road_mix = ["baseline", "congestion", "congestion+free", "with_fixed", "all_types"]
