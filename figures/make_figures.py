@@ -1,7 +1,7 @@
 """
 Make the result plots for the presentation from the experiment CSVs.
 
-Reads:  results/experiment_a.csv, results/experiment_b.csv, results/experiment_c.csv
+Reads:  results/b_road_mixes.csv, results/c_size.csv
 Writes: figures/size_and_drivers.png, figures/road_types.png, figures/how_bad.png
 Prints: headline numbers for the slides
 """
@@ -43,9 +43,8 @@ def pct_inefficient(ratios):
 
 
 os.makedirs("figures", exist_ok=True)
-a = load("results/experiment_a.csv")
-b = load("results/experiment_b.csv")
-c = load("results/experiment_c.csv")
+b = load("results/b_road_mixes.csv")
+c = load("results/c_size.csv")
 
 
 # ---------- Plot 1: size and drivers (Experiment C) ----------
@@ -105,8 +104,7 @@ plt.close(fig)
 
 
 # ---------- Plot 3: how bad, when it's bad (all experiments) ----------
-# Experiment A's games are exactly B's baseline games (same seeds), so leave A out here
-# to avoid counting those 36,000 games twice.
+# pool B and C (A's games are a subset of B's baseline games, so A isn't included)
 everything = pd.concat([b, c])
 solved = everything[~everything.skipped]
 inefficient = solved[solved.ratio > 1 + TOL].ratio
