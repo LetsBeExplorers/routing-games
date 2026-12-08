@@ -2,6 +2,19 @@
 import pytest, random
 from routing_games.game import RoutingGame, TooBigError
 from routing_games.generator import random_game
+from routing_games.features import structure_features
+
+def test_features_worst_case_example():
+    U, L, R = 0, 1, 2
+    edges = {
+        (U, L): (1, 0), (U, R): (1, 0), (L, R): (1, 0), (R, L): (1, 0),
+        (L, U): (0, 0), (R, U): (0, 0),
+    }
+    f = structure_features(RoutingGame(3, edges, [(U, L), (U, R), (L, R), (R, L)]))
+    assert f["shared_roads"] == 4             # U-L, U-R, L-R, R-L
+    assert f["max_contention"] == 3           # U-L and U-R are each usable by 3 drivers
+    assert f["interacting_pairs"] == pytest.approx(5 / 6)  # drivers 3 and 4 never meet
+    assert f["shared_traffic_share"] == pytest.approx(1.0) # shared roads are all a*x
 
 def test_reachable_trips_always_have_routes():
     for seed in range(200):
