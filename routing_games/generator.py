@@ -10,6 +10,8 @@ Parameters:
                  "congestion": a ~ U[0,1], b = 0       (cost only from traffic)
                  "fixed":      a = 0,      b ~ U[0,1]  (constant cost, never congested)
                  "free":       a = 0,      b = 0
+  trips: "random" (each player gets their own start/destination, map redrawn if unreachable),
+         "same" (all share one), or "reachable" (trips chosen among connected pairs).
 """
 import random
 from routing_games.game import RoutingGame
@@ -72,8 +74,10 @@ def reachable(out, s, t):
 def random_game(num_nodes, p, num_players, road_mix="baseline", rng=None,
                 max_tries=1000, trips="random", costs="uniform"):
     """
-    Build a random game. Graphs where some player has no path are discarded and redrawn.
-    trips: "random" (each player gets their own start/destination) or "same" (all share one).
+    Build a random game.
+    trips: "random" (each player gets their own start/destination; maps where someone
+           has no route are redrawn), "same" (all share one), or "reachable" (the map is
+           kept and trips are chosen among connected pairs).
     Returns a RoutingGame; game.redraws says how many maps were discarded first.
     """
     rng = rng or random.Random()
@@ -92,6 +96,18 @@ def random_game(num_nodes, p, num_players, road_mix="baseline", rng=None,
         out = {v: [] for v in range(num_nodes)}
         for (u, v) in edges:
             out[u].append(v)
+
+        if trips == "reachable":
+            # choose trips only among start/destination pairs that are connected,
+            # so the map itself is never thrown away for being sparse
+            pairs = [(s, t) for s in range(num_nodes) for t in range(num_nodes)
+                     if s != t and reachable(out, s, t)]
+            if not pairs:
+                continue  # no roads connect anything at all; redraw (rare)
+            players = [rng.choice(pairs) for _ in range(num_players)]
+            game = RoutingGame(num_nodes, edges, players)
+            game.redraws = attempt
+            return game
 
         # pick trips (start != destination)
         if trips == "random":

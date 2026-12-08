@@ -1,7 +1,13 @@
 """Games solved by hand: the solver must match these exactly."""
-import pytest
+import pytest, random
 from routing_games.game import RoutingGame, TooBigError
+from routing_games.generator import random_game
 
+def test_reachable_trips_always_have_routes():
+    for seed in range(200):
+        g = random_game(8, 1.5 / 7, 4, "baseline", random.Random(seed), trips="reachable")
+        assert all(len(routes) > 0 for routes in g.strategies)
+        assert g.redraws == 0 or g.redraws < 5
 
 def two_roads(fixed_cost):
     # two drivers go 0 -> 3: road A via town 1 costs x, road B via town 2 costs fixed_cost
