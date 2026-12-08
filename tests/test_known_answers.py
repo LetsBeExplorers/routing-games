@@ -15,6 +15,7 @@ def test_features_worst_case_example():
     assert f["max_contention"] == 3           # U-L and U-R are each usable by 3 drivers
     assert f["interacting_pairs"] == pytest.approx(5 / 6)  # drivers 3 and 4 never meet
     assert f["shared_traffic_share"] == pytest.approx(1.0) # shared roads are all a*x
+    assert f["distinct_trips"] == 4
 
 def test_reachable_trips_always_have_routes():
     for seed in range(200):

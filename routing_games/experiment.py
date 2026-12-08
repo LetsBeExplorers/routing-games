@@ -18,10 +18,10 @@ from routing_games.features import structure_features
 # columns of the output CSV, one row per game
 FIELDS = ["num_nodes", "p", "avg_degree", "num_players", "road_mix", "trips", "costs",
           "seed", "redraws", "degree_sd", "degree_max", "shared_roads", "max_contention", 
-          "interacting_pairs", "shared_traffic_share", "ratio", "worst_ne_cost", 
-          "best_ne_cost", "opt_cost", "num_ne", "num_ne_outcomes", "worst_ne_slack", 
-          "unique_ne", "all_ne_optimal", "num_profiles", "seconds", "paths_per_player", 
-          "trivial", "skipped"]
+          "interacting_pairs", "shared_traffic_share", "distinct_trips", "ratio", 
+          "worst_ne_cost", "best_ne_cost", "opt_cost", "num_ne", "num_ne_outcomes", 
+          "worst_ne_slack", "unique_ne", "all_ne_optimal", "num_profiles", "seconds", 
+          "paths_per_player", "trivial", "skipped"]
 
 
 def play_one(num_nodes, p, num_players, road_mix, game_seed, max_profiles=500_000,

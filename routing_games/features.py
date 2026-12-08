@@ -27,4 +27,5 @@ def structure_features(game):
         "max_contention": max(count.values()) if count else 0,
         "interacting_pairs": interacting,
         "shared_traffic_share": traffic_share,
+        "distinct_trips": len(set(game.players)),  # drivers sharing a trip lowers the worst case
     }
