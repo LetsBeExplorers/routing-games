@@ -1,0 +1,12 @@
+name = "pilot_reachable"
+description = "Feasibility with reachable trips at the largest sizes"
+seed = 98
+games_per_setting = 30
+max_profiles = 50_000_000
+
+[grid]
+towns = [8, 10, 11, 12]
+drivers = [3, 4, 5, 6]
+avg_degree = [1.5, 2.0, 2.5]
+road_mix = ["baseline"]
+trips = ["reachable"]
