@@ -1,5 +1,5 @@
 """Run every setting in an experiment config, in parallel."""
-import argparse, itertools, os, tomllib
+import argparse, itertools, os, tomllib, datetime, json, platform, subprocess
 from multiprocessing import Pool
 from routing_games.experiment import play_one, save, summarize
 from routing_games.generator import ROAD_MIXES
@@ -15,6 +15,24 @@ def check_road_mixes(grid):
     unknown = [m for m in grid["road_mix"] if m not in ROAD_MIXES]
     if unknown:
         raise ValueError(f"unknown road mix {unknown}; choose from {list(ROAD_MIXES)}")
+
+
+def code_version():
+    """Current git commit, and whether the code differs from it (including new files)."""
+    git = lambda *a: subprocess.run(["git", *a], capture_output=True, text=True)
+    commit = git("rev-parse", "HEAD").stdout.strip()
+    # only code and configs count; results files are elsewhere
+    changed = bool(git("status", "--porcelain", "--", "routing_games", "experiments").stdout.strip())
+    return commit, changed
+
+
+def write_metadata(cfg, out, workers, commit):
+    """Save what produced this results file, next to it."""
+    meta = {"config": cfg, "git_commit": commit,
+            "started": datetime.datetime.now().isoformat(timespec="seconds"),
+            "python": platform.python_version(), "workers": workers}
+    with open(out.replace(".csv", ".meta.json"), "w") as f:
+        json.dump(meta, f, indent=2)
 
 
 def build_settings(grid):
@@ -69,14 +87,20 @@ def run_and_save(settings, tasks, games, out, workers):
                 next_to_save += 1
 
 
-def main(config_path, workers):
+def main(config_path, workers, allow_changed):
     with open(config_path, "rb") as f:
         cfg = tomllib.load(f)
     check_road_mixes(cfg["grid"])
 
     out = f"results/{cfg['name']}.csv"
+
+    commit, changed = code_version()
+    if changed and not allow_changed:
+        raise SystemExit("Code has uncommitted changes. Commit first, or pass --allow-changed.")
+
     if os.path.exists(out):
         os.remove(out)
+    write_metadata(cfg, out, workers, commit)
 
     settings = build_settings(cfg["grid"])
     tasks = build_tasks(settings, cfg)
@@ -87,5 +111,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("config")
     ap.add_argument("--workers", type=int, default=os.cpu_count())
+    ap.add_argument("--allow-changed", action="store_true",
+                    help="run even if the code has uncommitted changes (for testing only)")
     args = ap.parse_args()
-    main(args.config, args.workers)
+    main(args.config, args.workers, args.allow_changed)
