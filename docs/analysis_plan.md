@@ -1,179 +1,188 @@
 # Analysis plan
 
-This plan was written before any of these experiments were run. Changes made afterward are listed at the end.
+This plan was written before any of these experiments were run. Changes made afterward are listed in Section 11.
 
-## 1. Data
+## 1. Experiments
 
-| Experiment | Config | Seed | Used for |
-|---|---|---|---|
-| Size and connectivity | `size_connectivity`: towns 4–12, degree 1.5/2.0, drivers 3–4, baseline/congestion | 10 | H1, H2, H5, H6 |
-| Degree 2.5 | `degree25`: towns 4–10, degree 2.5, drivers 3–4, baseline/congestion | 11 | H2 |
-| Drivers | `drivers`: towns 4–8, degree 1.5/2.0, drivers 3–6, baseline/congestion | 20 | H3 |
-| Road type | `road_type`: towns 5–8, degree 2.0, drivers 3–5, all five mixes | 30 | H4 |
-| Cost distributions | `costs`: towns 5–10, degree 2.0, drivers 3–4, baseline/congestion, costs uniform/exponential/lognormal | 40 | H7, robustness |
+| Experiment | Config | Seed | Design | Used for |
+|---|---|---|---|---|
+| Size and connectivity | `size_connectivity` | 10 | n = 4–12; d ∈ {1.5, 2.0}; k ∈ {3, 4}; baseline, congestion | H1, H2, H5, H6 |
+| Degree 2.5 | `degree25` | 11 | n = 4–10; d = 2.5; k ∈ {3, 4}; baseline, congestion | H2 |
+| Drivers | `drivers` | 20 | n = 4–8; d ∈ {1.5, 2.0}; k = 3–6; baseline, congestion | H3 |
+| Road type | `road_type` | 30 | n = 4–8; d = 2.0; k = 3–6; all five road mixes | H4 |
+| Cost distributions | `costs` | 40 | n = 5–10; d = 2.0; k ∈ {3, 4}; baseline, congestion; uniform, exponential, lognormal costs | H7, robustness |
 
-Every experiment uses reachable trips, 1,300 games per setting, and a limit of 50 million route combinations per game. All use uniform costs except the cost-distribution experiment. Each experiment has its own seed, so no two experiments share a game. That's why the size and degree-2.5 experiments can be combined for H2, and it means no hypothesis is tested on the data that gave me the idea for it.
+Here n is the number of towns, d the target mean out-degree, and k the number of drivers. Every experiment is a full factorial over its listed factors, with 1,300 games per setting, reachable-pair trips (Section 2), and an enumeration limit of 5 × 10⁷ strategy profiles. Costs are uniform except in the cost-distribution experiment.
 
-I chose these ranges from two pilot runs (seeds 98 and 99) that measured how big games could get before too many had to be skipped. The pilot data isn't used in any test.
+Each experiment uses a distinct seed, so no game appears in more than one experiment. This allows the size-and-connectivity and degree-2.5 experiments to be combined for H2, and ensures that no hypothesis is tested on the data that motivated it.
 
-## 2. Population
+The factor ranges were chosen from two feasibility pilots (seeds 98 and 99), which measured skip rates and solve times. Pilot data are not used in any test.
 
-Random directed networks in which each road exists independently, at a fixed average out-degree d (so p = d / (towns − 1)). Road types and costs are drawn from the configured mix and distribution. Each driver's trip is drawn uniformly, with replacement, from start–destination pairs that are connected.
+## 2. Game model and sampling
 
-**The main tests use non-trivial games only** (at least one driver has more than one route). Trivial and skipped games are counted and reported per setting.
+Each game is generated in three stages.
 
-**Settings with more than 5% skipped games** are reported but left out of the main tests (the pilots suggest none will reach this).
+(i) Network. Given n towns and a target mean out-degree d, each of the n(n − 1) ordered pairs (u, v) with u ≠ v is included as a directed edge independently with probability p = d / (n − 1).
+
+(ii) Costs. Each edge e is assigned a type according to the road mix, and its coefficients a_e and b_e are drawn from the specified cost distribution (set to zero where the type requires it). The cost of edge e with load x is c_e(x) = a_e x + b_e.
+
+(iii) Trips. Let R be the set of ordered pairs (s, t), s ≠ t, such that t is reachable from s. Each of the k drivers independently draws a trip uniformly from R, with replacement. If R is empty, the network is redrawn; the number of redraws is recorded.
+
+Analysis population. The main tests are restricted to non-trivial games, in which at least one driver has two or more simple paths. Trivial games, and games exceeding the enumeration limit, are reported for each setting but excluded from the tests. Settings in which more than 5% of games exceed the limit are excluded from the tests entirely.
 
 ## 3. Outcomes and measures
 
-- **Y** = 1 if ratio (worst equilibrium / best plan) > 1 + 10⁻⁹, else 0.
-- **Severity** = log(ratio − 1), computed only for ratio > 1.001, so that tiny ratios from floating-point noise do not distort it.
-- **Relative slack** = worst-equilibrium slack ÷ (worst-equilibrium cost ÷ drivers).
-- **Near tie** = relative slack < 0.01.
-- **Structural features** (computed before solving): shared roads, max contention, interacting pairs, shared traffic share, degree spread, distinct trips.
+For each solved game, let C(·) denote total cost, OPT the minimum total cost over all strategy profiles, and NE_max and NE_min the highest and lowest total costs among pure Nash equilibria.
 
-## 4. Common rules
+- Ratio: ρ = NE_max / OPT.
+- Inefficiency indicator: Y = 1 if ρ > 1 + 10⁻⁹, and Y = 0 otherwise.
+- Severity: S = log(ρ − 1), defined only for ρ > 1.001, so that ratios within floating-point error of 1 do not dominate it.
+- Slack: in the worst equilibrium, the smallest increase in cost any single driver would incur by deviating unilaterally. Relative slack σ is the slack divided by NE_max / k.
+- Near tie: σ < 0.01.
+- Equilibrium outcomes: equilibria are counted as distinct assignments of routes to trips, so profiles that differ only by exchanging drivers with the same trip are counted once.
+- Structural features, computed before solving: the number of edges usable by two or more drivers (shared edges); the largest number of drivers able to use a single edge (maximum contention); the fraction of driver pairs whose usable edge sets intersect (interacting pairs); the mean of a_e / (a_e + b_e) over shared edges (shared traffic share); the standard deviation of out-degrees (degree spread); and the number of distinct trips.
 
-**Models.** Logistic regression for Y, with every setting as a category (no assumed shape). The **full model** for an experiment has all main effects and all two-way interactions of its settings.
+## 4. Statistical analysis
 
-**Main test for a factor** (H1–H4 and H7): a likelihood-ratio test comparing the full model with the same model after removing **every term involving that factor**, its main effect and all its interactions. This asks whether the factor matters in any way, including only at some levels of the others.
+### 4.1 Models and tests
 
-If the full model fails to converge, or gives non-finite estimates because bad equilibria are too rare in some cells, the test falls back to a model with all main effects plus the interactions of the tested factor only. Any fallback is recorded under Deviations.
+Y is modeled with logistic regression, with every factor treated as categorical. For each experiment, the full model includes all main effects and all two-way interactions.
 
-**Multiple testing.** Significance level 0.05. The hypotheses form two families, each with its own Holm correction:
-- **Primary: H1–H4** (size, connectivity, drivers, road type). These are the core questions.
-- **Secondary: H5–H7** (fragility, structure, cost distribution).
+A factor (H1–H4, H7) is tested by comparing the full model with the same model after removing every term involving that factor, using a likelihood-ratio test. Because the interactions are included, the test also picks up effects that appear only at some levels of the other factors.
 
-Separate families let the primary results be finalized without waiting for the secondary analyses.
+If the full model fails to converge, or gives non-finite estimates because some cells contain very few inefficient games, the test falls back to a model with all main effects plus the tested factor's interactions only, and this is recorded in Section 11.
 
-**Effect sizes.** Each factor's effect is a **named comparison of its extreme levels**, fixed in advance (choosing the largest observed difference would favor the noisiest pair):
+### 4.2 Multiple testing
 
-| Hypothesis | Comparison |
+The significance level is α = 0.05, with a Holm correction within each of two families: the primary hypotheses H1–H4 and the secondary hypotheses H5–H7. Keeping the families separate means the primary results do not depend on finishing the secondary analyses.
+
+### 4.3 Effect sizes
+
+Each factor is summarized by a comparison between two levels chosen in advance, rather than whichever pair of levels happens to differ most.
+
+| Hypothesis | Contrast |
 |---|---|
-| H1 Size | 4 towns vs 12 towns |
-| H2 Connectivity | degree 1.5 vs 2.5 |
-| H3 Drivers | 3 drivers vs 6 drivers |
-| H4 Road type | congestion only vs half fixed-cost (most vs least traffic-dependent) |
+| H1 Size | n = 4 vs n = 12 |
+| H2 Connectivity | d = 1.5 vs d = 2.5 |
+| H3 Drivers | k = 3 vs k = 6 |
+| H4 Road type | congestion only vs half fixed-cost |
 | H7 Cost distribution | uniform vs lognormal |
 
-The effect is the difference in the share of bad equilibria between the two levels. It is reported two ways:
+The effect is the difference in the proportion of inefficient games between those two levels. It is first computed within each stratum (each combination of the other factors) from the counts, with a Newcombe 95% confidence interval. The within-stratum differences are then averaged with equal weight per stratum, and the standard error of the average comes from the stratum standard errors.
 
-1. **Within each stratum** (each combination of the other settings, at least each degree × road mix), computed **directly from the counts**: the difference of two proportions with a Newcombe 95% CI. This needs no model, so it cannot fail when bad equilibria are rare.
-2. **Averaged over the design's settings, equally weighted.** This average depends on the chosen grid, so it is a summary, not the primary result.
+Whether the effect changes across strata is checked by testing the interactions between the factor and the other factors (likelihood-ratio test, α = 0.05). This test is used to interpret the result, so it is not part of the Holm correction.
 
-Results are never pooled across experiments, except as stated for H2.
+Each experiment is analyzed separately, except for the combination described under H2.
 
-**Smallest effect of interest: Δ = 3 percentage points.** Rationale: in these models the chance of a bad equilibrium is typically 5–25%, and a change of 3 points is about the smallest a reader would treat as practically different. As a check, every conclusion is also stated with a relative margin, odds ratios between 0.8 and 1.25.
+### 4.4 Decision rule
 
-**Decision rule for H1–H4 and H7:**
+The smallest effect worth reporting is Δ = 3 percentage points. Inefficient games typically make up 5–25% of a setting, and a change smaller than 3 points is unlikely to matter in practice. As a check, each conclusion is also restated with a relative margin, an odds ratio within [0.8, 1.25].
 
-| Result | Conclusion |
+| Conclusion | Criteria |
 |---|---|
-| Holm-adjusted test significant **and** in every stratum the effect's 95% CI lies above Δ | Meaningful effect, consistent across strata |
-| Holm-adjusted test significant, but the effect exceeds Δ in some strata only | Meaningful effect **that depends on** the other settings, described stratum by stratum |
-| In every stratum the effect's 90% CI lies within (−Δ, Δ) (equivalence test) | **No meaningful effect** |
-| Anything else | Inconclusive at this sample size |
+| Consistent effect | Main test significant after Holm; 95% CI of the averaged effect outside (−Δ, Δ); interaction test not significant |
+| Effect depends on the other factors | Main test significant after Holm; interaction test significant. Reported stratum by stratum |
+| No meaningful effect | 90% CI of the averaged effect inside (−Δ, Δ); interaction test not significant |
+| Inconclusive | None of the above |
 
-The equivalence row is what allows a conclusion like "size does not matter" instead of only failing to reject.
+### 4.5 Power
 
-**Power.** With about 1,000 non-trivial games per setting, a difference between two levels within one stratum has a standard error of roughly 1.5 points at a base rate of 15%, so within-stratum differences of about 4 points are reliably detected, and pooled differences of about 1.5–2 points. Strata are therefore read together, through the omnibus test and the consistency requirement, rather than each on its own.
+With about 1,000 non-trivial games per setting and a base rate of 15%, the difference within a single stratum has a standard error of about 1.6 percentage points, enough to detect differences of around 4 points. Averaged over eight strata, the standard error falls to about 0.6, so averaged effects of around 2 points are detectable, and the 90% confidence interval (about ±1 point) is narrow enough to show equivalence when the true effect is near zero.
 
 ## 5. Hypotheses
 
-**H1. Size.**
-Null: at fixed degree, drivers and road mix, the chance of a bad equilibrium is the same at every number of towns.
-Alternative: it differs for at least one size, at some combination of the other settings.
-- Data: size and connectivity experiment (towns 4–12, degree 1.5 and 2.0, drivers 3–4).
-- Test: all terms involving towns (section 4), then the decision rule.
-- Also reported: predicted probability by size with 95% CIs, for each degree × road mix. A straight-line trend in towns is reported as a summary only if those curves look steady.
+H1. Size.
+Null: for fixed d, k and road mix, P(Y = 1) does not depend on n.
+Data: size and connectivity (n = 4–12).
+Test: all terms involving n, with the decision rule of Section 4.4.
+Also reported: P(Y = 1) by n with 95% CIs for each d × road mix. A linear trend in n is reported as a summary only if these curves are approximately monotone.
 
-**H2. Connectivity.**
-Null: at fixed size, drivers and road mix, the chance is the same at degree 1.5, 2.0 and 2.5.
-- Data: towns 4–10 from the size and connectivity experiment **combined with** the degree 2.5 experiment, giving three degrees over a common range of sizes.
-- Test: all terms involving degree, then the decision rule.
-- Sensitivity: add distinct trips as a control. Sparse maps produce more shared trips, and shared-trip games have provably lower worst cases, so this checks how much of any connectivity effect is really trip sharing.
+H2. Connectivity.
+Null: for fixed n, k and road mix, P(Y = 1) does not depend on d.
+Data: n = 4–10 from size and connectivity, combined with degree 2.5, giving d ∈ {1.5, 2.0, 2.5}.
+Test: all terms involving d, with the decision rule.
+Sensitivity: the test is repeated with the number of distinct trips as a covariate. Sparse networks produce more repeated trips, and games in which all drivers share a trip have a provably lower worst-case ratio, so this measures how much of any connectivity effect is due to trip sharing.
 
-**H3. Drivers.**
-Null: at fixed size, degree and road mix, the chance is the same for 3, 4, 5 and 6 drivers.
-- Data: drivers experiment.
-- Test: all terms involving drivers, then the decision rule.
+H3. Drivers.
+Null: for fixed n, d and road mix, P(Y = 1) does not depend on k.
+Data: drivers.
+Test: all terms involving k, with the decision rule.
 
-**H4. Road type.**
-Null: at fixed size and drivers, the chance is the same for all five road mixes.
-- Data: road type experiment.
-- Test: all terms involving road mix, then the decision rule.
-- Secondary: whether the mixes order by the share of cost that depends on traffic.
+H4. Road type.
+Null: for fixed n and k, P(Y = 1) does not depend on the road mix.
+Data: road type.
+Test: all terms involving road mix, with the decision rule.
+Also reported: whether the five mixes are ordered by the share of cost that depends on load.
 
-**H5. Fragility.**
-Null: among games with a bad equilibrium, the chance that the worst equilibrium is a near tie does not depend on how bad it is.
-Alternative: worse ratios are more often near ties.
-- Data: size and connectivity experiment, games with ratio > 1.001.
-- Model: near tie ~ severity + all settings (main effects and two-way interactions), logistic. Including the settings rules out a correlation driven only by the settings.
-- Test: likelihood ratio for severity (1 df). Effect: the odds ratio for a near tie per unit of severity, and the near-tie share in the top 10% of ratios compared with the rest.
-- Sensitivity: near-tie cutoffs of 0.001 and 0.05.
-- Also reported: the raw Spearman correlation between ratio and relative slack.
+H5. Fragility.
+Null: among inefficient games, the probability that the worst equilibrium is a near tie does not depend on severity.
+Alternative: more severe inefficiency is associated with near ties.
+Data: size and connectivity, games with ρ > 1.001.
+Model: logistic regression of the near-tie indicator on S and all factors (main effects and two-way interactions). Conditioning on the factors excludes associations induced only by the design.
+Test: likelihood-ratio test for S (1 df). Effect: the odds ratio per unit of S, and the near-tie proportion in the top decile of ρ compared with the remainder.
+Sensitivity: near-tie thresholds σ < 0.001 and σ < 0.05.
+Also reported: the Spearman correlation between ρ and σ.
 
-**H6. Structure.**
-Null: structural features do not improve prediction of bad equilibria beyond the settings.
-- Data: size and connectivity experiment, games with at least one shared road. (With no shared road, no driver can affect another, so the ratio is provably 1.)
-- Models: the full settings model compared with the same model plus the structural features (shared roads, max contention, interacting pairs, shared traffic share, degree spread, distinct trips).
-- **Main result: the gain in AUC**, using out-of-fold predictions from stratified 5-fold cross-validation (folds stratified by Y, fixed random seed). The gain is tested with DeLong's test for two correlated AUCs, which gives its 95% CI and the p-value used in the Holm correction. Meaningful if the gain is at least 0.02 and its CI excludes 0.
-- Secondary: likelihood-ratio test of the features (6 df), and each feature's odds ratio.
+H6. Structure.
+Null: the structural features do not improve prediction of Y beyond the design factors.
+Data: size and connectivity, games with at least one shared edge. (With no shared edge, no driver's cost depends on any other driver, so ρ = 1.)
+Models: the full factor model, and the same model with the six structural features added.
+Primary result: the difference in AUC between the two models, computed from out-of-fold predictions under 5-fold cross-validation stratified by Y with a fixed seed, and tested with DeLong's test for correlated AUCs, which gives the 95% CI and the p-value used for the Holm correction. The improvement is meaningful if it is at least 0.02 and its CI excludes 0.
+Also reported: the likelihood-ratio test for the features (6 df) and each feature's odds ratio.
 
-**H7. Cost distribution.**
-Null: at fixed size, drivers and road mix, the chance of a bad equilibrium is the same under uniform, exponential and lognormal costs.
-- Data: cost distributions experiment.
-- Test: all terms involving the cost distribution, then the decision rule.
-- Also reported: the near-tie share under each distribution, since more spread-out costs may make near ties, and so bad equilibria, rarer.
+H7. Cost distribution.
+Null: for fixed n, k and road mix, P(Y = 1) does not depend on the cost distribution.
+Data: cost distributions.
+Test: all terms involving the cost distribution, with the decision rule.
+Also reported: the near-tie proportion under each distribution, since more dispersed costs may make ties, and therefore inefficiency, less frequent.
 
-## 6. Secondary analyses (estimates only, no correction)
+## 6. Secondary analyses
 
-- Severity: linear model of severity (ratio > 1.001) on the same factors, with its ANOVA table.
-- Unique and optimal: share of games with exactly one equilibrium outcome that is also optimal, per setting.
-- Price of stability: best equilibrium ÷ best plan.
-- Trivial share, skip share and distinct-trip share, per setting.
+These are reported as estimates with confidence intervals and are not corrected for multiplicity.
 
-## 7. Robustness (exploratory)
+- Severity: a linear model of S on the design factors, with its ANOVA table.
+- Unique and optimal: the proportion of games with exactly one equilibrium outcome that is also optimal, by setting.
+- Price of stability: NE_min / OPT.
+- Proportions of trivial games, skipped games and repeated trips, by setting.
 
-- **Practical cutoff:** repeat H1–H6 with Y = 1 only when ratio > 1.001.
-- **Skipped games:** count them all as bad, then all as good. Do any H1–H6 conclusions change?
-- **Trivial games included:** do any H1–H6 conclusions change?
-- **Skipped versus solved games** compared on their structural features.
-- **Cost distributions:** using the cost distributions experiment, the size (5 vs 10 towns) and road mix (baseline vs congestion) effects are recomputed under each distribution. They count as robust if, under exponential and lognormal costs, each lands in the same decision category and points in the same direction as under uniform costs. A result that changes is reported as depending on the cost assumption.
+## 7. Robustness
+
+- Practical threshold: H1–H7 are repeated with Y = 1 only when ρ > 1.001.
+- Skipped games: H1–H4 are repeated treating every skipped game as inefficient, and then as efficient.
+- Trivial games: H1–H4 are repeated with trivial games included.
+- Skipped and solved games are compared on their structural features.
+- Cost distributions: using the cost-distribution experiment, the size contrast (n = 5 vs n = 10) and the road-mix contrast (baseline vs congestion) are recomputed under each distribution. A result is robust if, under exponential and lognormal costs, it falls in the same decision category with the same sign as under uniform costs. Results that change are reported as dependent on the cost distribution.
 
 ## 8. Reproducibility
 
-- Each results file is written with a metadata file next to it: the full config, the git commit of the code that produced it, and the date and time. The runner refuses to start if the code or configs have uncommitted changes.
-- **No peeking:** no results are opened until the whole experiment has finished and the analysis script is frozen.
-- **Crashes:** if a run is interrupted, the whole experiment is rerun from the start with the same seeds, which reproduces the same games.
-- The versions of Python and of the statistics packages used for the analysis are recorded with the results.
-- The analysis script is written and tested on a small dry run **before** any main results are opened, then run unchanged on the real data. Any change after that is a deviation.
-- Code, configs, this plan and the results are kept in the project repository.
+- Each results file is accompanied by a metadata file recording the configuration, the git commit of the code, and the start time. The runner refuses to start if the code or configurations have uncommitted changes.
+- The analysis script is written and tested on a small dry run before any results are examined, and is then run unchanged. Later changes are deviations.
+- No results are examined until an experiment has finished.
+- An interrupted experiment is rerun in full with the same seeds, which reproduces the same games.
+- The versions of Python and of the statistical packages used are recorded.
+- The final version of this plan is tagged `preregistration` in the repository before the experiments are run.
 
-## 9. Caveats, stated in advance
+## 9. Limitations
 
-- "Size" includes everything that comes with more towns at fixed degree, such as longer trips and more routes. The structural features are used to separate these afterward.
-- H1's conclusions apply to 3–4 drivers; H3's to towns 4–8; H4's to degree 2.0.
-- Excluding trivial games removes more games at degree 1.5 (about 20%) than at higher degrees, so H2 compares non-trivial populations.
-- Averages over settings depend on the chosen grid; conclusions rest on the within-stratum results.
-- The sample size was set by feasibility, not by a power analysis. The power statement above is reported instead.
-- The pilots shaped the hypotheses, especially that connectivity may matter more than size. They used different seeds and are not used in any test.
-- The results describe this random model: random maps, mostly uniform costs and the chosen road mixes. Grid-shaped and hub networks are future work.
+- At fixed d, larger networks also have longer trips and more paths. H1 measures the combined effect of size; the structural features are used afterward to separate its components.
+- Each conclusion applies only within its experiment's ranges: H1 to k ∈ {3, 4}, H3 to n ≤ 8, H4 to d = 2.0.
+- Excluding trivial games removes about 20% of games at d = 1.5 and fewer at higher degrees, so H2 compares non-trivial populations.
+- The averaged effect weights the strata of each design equally, so it depends on which strata were run; the strata are listed in Section 1.
+- An effect of 3–4 points confined to a single stratum may not be detected by the heterogeneity test.
+- Sample sizes were set by feasibility rather than by a formal power analysis; Section 4.5 reports the resulting sensitivity.
+- The pilots informed the hypotheses, in particular the possibility that connectivity matters more than size. They used separate seeds and are not used in any test.
+- Results describe this random model: Erdős–Rényi-type directed networks, mostly uniform costs and the chosen road mixes.
 
 ## 10. Phases
 
-**Phase 1 (this semester):** all five experiments are run. H1–H4 are analyzed. H5–H7 and the robustness checks are analyzed if time allows, in that order.
+Phase 1 (this semester): all five experiments are run and H1–H4 are analyzed. H5–H7 and the robustness checks are analyzed as time allows, in that order.
 
-**Phase 2 (after):**
-- Any remaining secondary analyses and robustness checks.
-- **Solver exploration**, to reach games too large for brute force. Candidates:
-  - exact methods: mixed-integer programming, constraint programming (e.g. OR-Tools CP-SAT), and brute force with pruning;
-  - search methods that find bad equilibria without guaranteeing the worst, such as local search, useful as lower bounds.
-
-  Every candidate is checked against brute-force results on games where both run: exact methods must match every game, and search methods are scored on how close they get. Candidates are compared on how solve time grows with game size.
-- Experiments on larger games with the chosen solver, possibly using space-filling designs (e.g. Latin hypercube sampling) instead of grids.
-- Grid-shaped and hub networks.
+Phase 2:
+- Remaining secondary analyses and robustness checks.
+- Solver exploration, to reach games beyond the reach of enumeration. Candidates include exact methods (mixed-integer programming, constraint programming such as OR-Tools CP-SAT, and enumeration with pruning) and heuristic search methods that provide lower bounds on the worst equilibrium, such as local search. Exact methods must agree with enumeration on every game where both run; heuristics are evaluated by the quality of their bounds. Candidates are compared by how solve time scales with game size.
+- Experiments on larger games with the selected solver, possibly using space-filling designs such as Latin hypercube sampling.
+- Grid and hub-and-spoke network models.
 
 ## 11. Deviations
 
-None yet. Any change to this plan after data collection will be listed here with its reason.
+None.
