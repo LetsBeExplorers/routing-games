@@ -1,0 +1,39 @@
+{
+  "config": {
+    "name": "drivers",
+    "description": "H3: number of drivers at fixed size and degree",
+    "seed": 20,
+    "games_per_setting": 1300,
+    "max_profiles": 50000000,
+    "grid": {
+      "towns": [
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "drivers": [
+        3,
+        4,
+        5,
+        6
+      ],
+      "avg_degree": [
+        1.5,
+        2.0
+      ],
+      "road_mix": [
+        "baseline",
+        "congestion"
+      ],
+      "trips": [
+        "reachable"
+      ]
+    }
+  },
+  "git_commit": "3aec345d7aa831dc4bb508c35b8aa4aba0987aa6",
+  "started": "2026-12-09T00:36:58",
+  "python": "3.12.3",
+  "workers": 16
+}

@@ -1,0 +1,42 @@
+{
+  "config": {
+    "name": "costs",
+    "description": "H7 and robustness: cost distribution at fixed size range, degree and drivers",
+    "seed": 40,
+    "games_per_setting": 1300,
+    "max_profiles": 50000000,
+    "grid": {
+      "towns": [
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "drivers": [
+        3,
+        4
+      ],
+      "avg_degree": [
+        2.0
+      ],
+      "road_mix": [
+        "baseline",
+        "congestion"
+      ],
+      "trips": [
+        "reachable"
+      ],
+      "costs": [
+        "uniform",
+        "exponential",
+        "lognormal"
+      ]
+    }
+  },
+  "git_commit": "3aec345d7aa831dc4bb508c35b8aa4aba0987aa6",
+  "started": "2026-12-09T01:25:35",
+  "python": "3.12.3",
+  "workers": 16
+}

@@ -1,0 +1,152 @@
+{
+  "summary": [
+    {
+      "hypothesis": "H1",
+      "name": "Size",
+      "contrast": "12 vs 4",
+      "games": 77609,
+      "lr_stat": 58.658825256054115,
+      "lr_df": 32,
+      "p": 0.0027644115529197873,
+      "het_stat": 12.497854605308994,
+      "het_df": 7,
+      "het_p": 0.08533014473630231,
+      "avg_effect": 0.002263491798669545,
+      "avg_se": 0.005026297316575946,
+      "ci95_lo": -0.007587869917409628,
+      "ci95_hi": 0.012114853514748718,
+      "ci90_lo": -0.006004031572636851,
+      "ci90_hi": 0.01053101516997594,
+      "mh_odds_ratio": 1.0312822781278919,
+      "mh_ci95_lo": 0.9429248459722188,
+      "mh_ci95_hi": 1.1279193052592331,
+      "relative_check": "within margin",
+      "fallback_model": false,
+      "settings_excluded_for_skips": 0,
+      "p_holm": 0.0027644115529197873,
+      "conclusion": "No meaningful effect"
+    },
+    {
+      "hypothesis": "H2",
+      "name": "Connectivity",
+      "contrast": "2.5 vs 1.5",
+      "games": 95507,
+      "lr_stat": 1037.19887636567,
+      "lr_df": 18,
+      "p": 7.852355026600585e-209,
+      "het_stat": 210.94049419802272,
+      "het_df": 27,
+      "het_p": 2.0184479783591584e-30,
+      "avg_effect": 0.08619085915282095,
+      "avg_se": 0.0027066048532394314,
+      "ci95_lo": 0.08088601112009033,
+      "ci95_hi": 0.09149570718555156,
+      "ci90_lo": 0.08173889034324561,
+      "ci90_hi": 0.09064282796239628,
+      "mh_odds_ratio": 2.125109880965735,
+      "mh_ci95_lo": 2.0230974478526007,
+      "mh_ci95_hi": 2.2322661772777024,
+      "relative_check": "beyond margin",
+      "fallback_model": false,
+      "settings_excluded_for_skips": 0,
+      "p_holm": 2.3557065079801756e-208,
+      "conclusion": "Effect depends on the other factors"
+    },
+    {
+      "hypothesis": "H3",
+      "name": "Drivers",
+      "contrast": "6 vs 3",
+      "games": 87546,
+      "lr_stat": 821.2601182339422,
+      "lr_df": 21,
+      "p": 2.8133038571890053e-160,
+      "het_stat": 104.26081482608039,
+      "het_df": 19,
+      "het_p": 8.998650194138452e-14,
+      "avg_effect": 0.0838352445614561,
+      "avg_se": 0.0032156830884292865,
+      "ci95_lo": 0.07753262152244016,
+      "ci95_hi": 0.09013786760047203,
+      "ci90_lo": 0.07854591657032667,
+      "ci90_hi": 0.08912457255258552,
+      "mh_odds_ratio": 2.127182052876686,
+      "mh_ci95_lo": 2.008620028493044,
+      "mh_ci95_hi": 2.252742391240346,
+      "relative_check": "beyond margin",
+      "fallback_model": false,
+      "settings_excluded_for_skips": 0,
+      "p_holm": 5.6266077143780107e-160,
+      "conclusion": "Effect depends on the other factors"
+    },
+    {
+      "hypothesis": "H4",
+      "name": "Road type",
+      "contrast": "congestion vs with_fixed",
+      "games": 121405,
+      "lr_stat": 2044.7799264174537,
+      "lr_df": 32,
+      "p": 0.0,
+      "het_stat": 79.7630708194357,
+      "het_df": 19,
+      "het_p": 2.0429058954251757e-09,
+      "avg_effect": 0.12399956784310026,
+      "avg_se": 0.0031257391041691817,
+      "ci95_lo": 0.11787323177386018,
+      "ci95_hi": 0.13012590391234036,
+      "ci90_lo": 0.11885818454070354,
+      "ci90_hi": 0.12914095114549698,
+      "mh_odds_ratio": 2.9017378403028165,
+      "mh_ci95_lo": 2.745833887315769,
+      "mh_ci95_hi": 3.066493764514077,
+      "relative_check": "beyond margin",
+      "fallback_model": false,
+      "settings_excluded_for_skips": 0,
+      "p_holm": 0.0,
+      "conclusion": "Effect depends on the other factors"
+    }
+  ],
+  "details": {
+    "H1": {
+      "design": [
+        "num_nodes",
+        "avg_degree",
+        "num_players",
+        "road_mix"
+      ],
+      "excluded_settings": []
+    },
+    "H2": {
+      "design": [
+        "num_nodes",
+        "avg_degree",
+        "num_players",
+        "road_mix"
+      ],
+      "excluded_settings": []
+    },
+    "H3": {
+      "design": [
+        "num_nodes",
+        "avg_degree",
+        "num_players",
+        "road_mix"
+      ],
+      "excluded_settings": []
+    },
+    "H4": {
+      "design": [
+        "num_nodes",
+        "num_players",
+        "road_mix"
+      ],
+      "excluded_settings": []
+    }
+  },
+  "versions": {
+    "python": "3.12.3",
+    "pandas": "2.1.4",
+    "numpy": "1.26.4",
+    "scipy": "1.11.4",
+    "statsmodels": "0.14.1+dfsg"
+  }
+}

@@ -1,0 +1,41 @@
+{
+  "config": {
+    "name": "size_connectivity",
+    "description": "H1, H2, H5, H6: size at fixed average degree, crossed with degree",
+    "seed": 10,
+    "games_per_setting": 1300,
+    "max_profiles": 50000000,
+    "grid": {
+      "towns": [
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "drivers": [
+        3,
+        4
+      ],
+      "avg_degree": [
+        1.5,
+        2.0
+      ],
+      "road_mix": [
+        "baseline",
+        "congestion"
+      ],
+      "trips": [
+        "reachable"
+      ]
+    }
+  },
+  "git_commit": "3aec345d7aa831dc4bb508c35b8aa4aba0987aa6",
+  "started": "2026-12-08T22:40:34",
+  "python": "3.12.3",
+  "workers": 16
+}

@@ -1,4 +1,4 @@
 __pycache__/
-results/
+results/*.csv
 .pytest_cache/
 *.log
