@@ -185,4 +185,4 @@ Phase 2:
 
 ## 11. Deviations
 
-None.
+1. December 11, 2026. The check for whether an effect differs across strata (Section 4.3) now uses Cochran's Q test on the within-stratum differences instead of a likelihood-ratio test of interaction terms. A test run on simulated data showed that the interaction test, which works on a different scale from the effect, wrongly flagged effects that were the same in every stratum. Cochran's Q uses the same scale as the effect. The change was made before any results were examined.
