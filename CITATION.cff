@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite it as below."
+title: "Typical-case inefficiency of equilibria in random atomic routing games"
+authors:
+  - family-names: "Koch"
+    given-names: "Rachel"
+date-released: 2026-12-11
+url: "https://github.com/YOUR-USERNAME/routing-games"
+license: MIT
