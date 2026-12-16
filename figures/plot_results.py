@@ -1,8 +1,8 @@
-"""Figures for the final report, built from the analysis outputs.
+"""Figures of the main results, built from the analysis outputs.
 
-Usage: python3 figures/report_figures.py
+Usage: python3 figures/plot_results.py
 Input: results/analysis/ (run analysis/primary.py and analysis/secondary.py first)
-Output: figures/report/
+Output: figures/output/
 """
 
 from pathlib import Path
@@ -14,7 +14,7 @@ import numpy as np
 import pandas as pd
 
 IN = Path("results/analysis")
-OUT = Path("figures/report")
+OUT = Path("figures/output")
 DELTA = 3.0  # equivalence margin, percentage points
 
 MIX_COLOR = {"baseline": "#0072B2", "congestion": "#D55E00"}
