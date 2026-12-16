@@ -52,10 +52,14 @@ def with_ci(df):
     return df
 
 
-def errorline(ax, x, y, lo, hi, color, marker, line, label):
-    ax.errorbar(x, y, yerr=[y - lo, hi - y], color=color, marker=marker,
-                linestyle=line, linewidth=1.2, markersize=4, capsize=2,
-                elinewidth=0.8, label=label)
+def print_widths(name, half):
+    """Interval half-widths, for the figure captions."""
+    print(f"{name}: 95% CI half-width {half.min():.1f}-{half.max():.1f} points")
+
+
+def line(ax, x, y, color, marker, style, label):
+    ax.plot(x, y, color=color, marker=marker, linestyle=style, linewidth=1.2,
+            markersize=4, label=label)
 
 
 def below_legend(fig, ax, ncol):
@@ -75,17 +79,18 @@ def save(fig, name):
 def size_curve():
     """H1: share of games with an inefficient equilibrium by network size."""
     df = with_ci(pd.read_csv(IN / "secondary_size_connectivity_settings.csv"))
-    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.6), sharey=True)
+    print_widths("h1_size", (df.hi - df.lo) / 2)
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.2), sharey=True)
     for ax, (degree, panel) in zip(axes, df.groupby("avg_degree")):
-        for i, ((k, mix), g) in enumerate(panel.groupby(["num_players", "road_mix"])):
-            marker, line = DRIVER_STYLE[k]
-            x = g.num_nodes + (i - 1.5) * 0.08
-            errorline(ax, x, g.pct, g.lo, g.hi, MIX_COLOR[mix], marker, line,
+        for (k, mix), g in panel.groupby(["num_players", "road_mix"]):
+            marker, style = DRIVER_STYLE[k]
+            x = g.num_nodes
+            line(ax, x, g.pct, MIX_COLOR[mix], marker, style,
                       f"{mix}, {k} drivers")
-        ax.set_title(f"average degree {degree}")
-        ax.set_xlabel("towns $n$")
+        ax.set_title(f"Average degree {degree}")
+        ax.set_xlabel("Towns $n$")
         ax.set_xticks(range(4, 13))
-    axes[0].set_ylabel("games with inefficient NE (%)")
+    axes[0].set_ylabel("Games with inefficient NE (%)")
     axes[0].set_ylim(bottom=0)
     below_legend(fig, axes[0], ncol=4)
     save(fig, "h1_size")
@@ -94,51 +99,51 @@ def size_curve():
 def effect_panel(ax, df, group_cols, styler, title):
     """Within-stratum risk differences with 95% CIs, by network size."""
     groups = list(df.groupby(group_cols))
-    for i, (key, g) in enumerate(groups):
-        color, marker, line, label = styler(key)
-        x = g.num_nodes + (i - (len(groups) - 1) / 2) * 0.08
-        errorline(ax, x, 100 * g.effect, 100 * g.ci95_lo, 100 * g.ci95_hi,
-                  color, marker, line, label)
+    for key, g in groups:
+        color, marker, style, label = styler(key)
+        line(ax, g.num_nodes, 100 * g.effect, color, marker, style, label)
     ax.axhspan(-DELTA, DELTA, color="0.93", zorder=0)
     ax.axhline(0, color="0.4", linewidth=0.8)
     ax.set_title(title, fontsize=9)
-    ax.set_xlabel("towns $n$")
+    ax.set_xlabel("Towns $n$")
     ax.set_xticks(sorted(df.num_nodes.unique()))
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), fontsize=6.5)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.24), fontsize=6.5)
 
 
 def by_players_mix(key):
     k, mix = key
     marker, line = DRIVER_STYLE[int(k)]
-    return MIX_COLOR[mix], marker, line, f"{mix}, {int(k)} drivers"
+    return MIX_COLOR[mix], marker, line, f"{mix}, $k$={int(k)}"
 
 
 def by_degree_mix(key):
     degree, mix = key
     marker, line = DEGREE_STYLE[degree]
-    return MIX_COLOR[mix], marker, line, f"{mix}, degree {degree}"
+    return MIX_COLOR[mix], marker, line, f"{mix}, $d$={degree}"
 
 
 def by_players(key):
     k = int(key[0]) if isinstance(key, tuple) else int(key)
-    return DRIVER_SHADES[k], "o", "-", f"{k} drivers"
+    return DRIVER_SHADES[k], "o", "-", f"$k$={k}"
 
 
 def effects():
     """H2-H4: effect of each factor within every stratum."""
     strata = pd.read_csv(IN / "primary_strata.csv")
-    fig, axes = plt.subplots(1, 3, figsize=(6.5, 2.8), sharey=True,
+    effects = strata[strata.hypothesis != "H1"]
+    print_widths("h2_h4_effects", 100 * (effects.ci95_hi - effects.ci95_lo) / 2)
+    fig, axes = plt.subplots(1, 3, figsize=(6.5, 2.2), sharey=True,
                              gridspec_kw={"wspace": 0.12})
     effect_panel(axes[0], strata[strata.hypothesis == "H2"],
                  ["num_players", "road_mix"], by_players_mix,
-                 "(a) degree 2.5 vs 1.5")
+                 "(a) Degree 1.5 $\\rightarrow$ 2.5")
     effect_panel(axes[1], strata[strata.hypothesis == "H3"],
                  ["avg_degree", "road_mix"], by_degree_mix,
-                 "(b) 6 vs 3 drivers")
+                 "(b) Drivers 3 $\\rightarrow$ 6")
     effect_panel(axes[2], strata[strata.hypothesis == "H4"],
                  ["num_players"], by_players,
-                 "(c) congestion vs with fixed")
-    axes[0].set_ylabel("difference in games with\ninefficient NE (points)")
+                 "(c) With fixed $\\rightarrow$ congestion")
+    axes[0].set_ylabel("Increase in inefficient\ngames (points)")
     save(fig, "h2_h4_effects")
 
 
@@ -153,17 +158,17 @@ def frequency_severity():
     pooled = pooled.reset_index()
     pooled["share_inefficient"] = pooled["count"] / pooled.games
     pooled = with_ci(pooled)
-    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.6),
+    print_widths("frequency_severity", (pooled.hi - pooled.lo) / 2)
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.2),
                              gridspec_kw={"wspace": 0.35})
     for (degree, mix), g in pooled.groupby(["avg_degree", "road_mix"]):
-        color, marker, line, label = by_degree_mix((degree, mix))
-        errorline(axes[0], g.num_players, g.pct, g.lo, g.hi, color, marker, line, label)
-        axes[1].plot(g.num_players, g.excess, color=color, marker=marker,
-                     linestyle=line, linewidth=1.2, markersize=4, label=label)
-    axes[0].set_ylabel("games with inefficient NE (%)")
-    axes[1].set_ylabel("median excess cost of\nworst NE (%)")
+        color, marker, style, label = by_degree_mix((degree, mix))
+        line(axes[0], g.num_players, g.pct, color, marker, style, label)
+        line(axes[1], g.num_players, g.excess, color, marker, style, label)
+    axes[0].set_ylabel("Games with inefficient NE (%)")
+    axes[1].set_ylabel("Median excess cost of\nworst NE (%)")
     for ax in axes:
-        ax.set_xlabel("drivers $k$")
+        ax.set_xlabel("Drivers $k$")
         ax.set_xticks([3, 4, 5, 6])
         ax.set_ylim(bottom=0)
     below_legend(fig, axes[0], ncol=4)
