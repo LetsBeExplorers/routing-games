@@ -28,4 +28,17 @@ Run the tests:
 
     pytest
 
-Run an experiment (writes to
+Run an experiment (writes to `results/`, using all CPU cores by default):
+
+    python3 -m experiments.run experiments/configs/size_connectivity.toml
+
+Run the analysis and figures (from the repo root):
+
+    python3 analysis/primary.py
+    python3 analysis/secondary.py
+    python3 figures/report_figures.py
+
+Requires Python 3.12 with pandas, NumPy, SciPy, statsmodels and matplotlib.
+
+## License
+MIT
