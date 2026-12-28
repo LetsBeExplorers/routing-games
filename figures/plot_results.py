@@ -7,34 +7,19 @@ Output: figures/output/
 
 from pathlib import Path
 
-import matplotlib
-matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from common import OUT, save, style
+
 IN = Path("results/analysis")
-OUT = Path("figures/output")
 DELTA = 3.0  # equivalence margin, percentage points
 
 MIX_COLOR = {"baseline": "#0072B2", "congestion": "#D55E00"}
 DRIVER_STYLE = {3: ("o", "-"), 4: ("s", "--")}
 DEGREE_STYLE = {1.5: ("o", "-"), 2.0: ("s", "--")}
 DRIVER_SHADES = {3: "#9ecae1", 4: "#6baed6", 5: "#2171b5", 6: "#08306b"}
-
-
-def style():
-    plt.rcParams.update({
-        "font.family": "serif",
-        "font.size": 9,
-        "axes.spines.top": False,
-        "axes.spines.right": False,
-        "axes.grid": True,
-        "grid.color": "0.9",
-        "grid.linewidth": 0.6,
-        "legend.frameon": False,
-        "savefig.bbox": "tight",
-    })
 
 
 def wilson(share, n, z=1.96):
@@ -67,13 +52,6 @@ def below_legend(fig, ax, ncol):
     handles, labels = ax.get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, -0.06),
                ncol=ncol, fontsize=7)
-
-
-def save(fig, name):
-    OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{name}.pdf")
-    fig.savefig(OUT / f"{name}.png", dpi=200)
-    plt.close(fig)
 
 
 def size_curve():
