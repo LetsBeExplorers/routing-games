@@ -3,6 +3,7 @@ import pytest, random
 from routing_games.game import RoutingGame, TooBigError
 from routing_games.generator import random_game
 from routing_games.features import structure_features
+from routing_games import integer_program
 
 def test_features_worst_case_example():
     U, L, R = 0, 1, 2
@@ -77,3 +78,38 @@ def test_no_route_raises():
 def test_too_big_raises():
     with pytest.raises(TooBigError):
         two_roads(2).solve(max_profiles=3)
+
+
+def test_integer_program_worst_case_example():
+    U, L, R = 0, 1, 2
+    edges = {
+        (U, L): (1, 0), (U, R): (1, 0), (L, R): (1, 0), (R, L): (1, 0),
+        (L, U): (0, 0), (R, U): (0, 0),
+    }
+    r = integer_program.solve(RoutingGame(3, edges, [(U, L), (U, R), (L, R), (R, L)]))
+    assert r["opt_cost"] == pytest.approx(4)
+    assert r["worst_ne_cost"] == pytest.approx(10)
+    assert r["worst_ne_slack"] == pytest.approx(0)  # the bad equilibrium is a tie
+    assert r["num_ne_outcomes"] == 2
+
+
+def test_integer_program_two_roads_with_tie():
+    r = integer_program.solve(two_roads(2))
+    assert r["opt_cost"] == pytest.approx(3)
+    assert r["best_ne_cost"] == pytest.approx(3)
+    assert r["worst_ne_cost"] == pytest.approx(4)
+    assert r["num_ne_outcomes"] == 2
+
+
+def test_integer_program_two_roads_without_tie():
+    r = integer_program.solve(two_roads(2.5))
+    assert r["opt_cost"] == pytest.approx(3.5)
+    assert r["worst_ne_cost"] == pytest.approx(4)
+    assert r["worst_ne_slack"] == pytest.approx(0.5)
+    assert r["num_ne_outcomes"] == 1
+
+
+def test_integer_program_one_route_each():
+    r = integer_program.solve(RoutingGame(2, {(0, 1): (1, 0.5)}, [(0, 1), (0, 1)]))
+    assert r["num_ne_outcomes"] == 1
+    assert r["ratio"] == pytest.approx(1)
