@@ -184,8 +184,14 @@ class Model:
         """The routes the solution picks, and their exact total cost (recomputed directly
         so solver rounding never leaks into the answer)."""
         g = self.game
-        routes = [g.strategies[d][r] for (d, r), var in self.takes.items()
-                  if solution[var] > 0.5]
+        routes = []
+        for d, options in enumerate(g.strategies):
+            # read each driver separately: their route is the one switched on most clearly
+            values = [solution[self.takes[d, r]] for r in range(len(options))]
+            r = int(np.argmax(values))
+            if values[r] < 0.5:
+                raise ValueError(f"solver gave no clear route for driver {d}: {values}")
+            routes.append(options[r])
         load = g.loads(routes)
         return sum(g.player_costs(routes, load)), routes
 
@@ -236,7 +242,7 @@ def slack(game, routes):
 def solve(game, limit=50, time_limit=60):
     """The same results as the brute-force solver, except the profile count num_ne.
     Equilibrium outcomes are counted up to limit. Returns None if the solver runs
-    out of time."""
+    out of time or gives an answer too unclear to read."""
     try:
         opt_cost, _ = optimum(game, time_limit)
         equilibria = list_equilibria(game, limit, time_limit=time_limit)
@@ -250,7 +256,7 @@ def solve(game, limit=50, time_limit=60):
             count = limit  # means "limit or more"
         else:
             count = len(equilibria)
-    except TimeoutError:
+    except (TimeoutError, ValueError):  # out of time, or an answer too unclear to read
         return None
     if not equilibria:
         return None  # every candidate failed the double-check; treat as unsolved
