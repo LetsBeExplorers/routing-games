@@ -5,7 +5,7 @@ and compares the optimum, the worst and best equilibrium, the number of equilibr
 outcomes, and the worst equilibrium's slack.
 
 Usage: python3 -m experiments.validate_integer_program --games 500 --workers 16
-Output: results/validate_integer_program.csv (one row per game) and a summary printed at the end.
+Output: results/analysis/validate_integer_program.csv (one row per game) and a summary printed at the end.
 """
 
 import argparse
@@ -80,7 +80,7 @@ def main(games, workers):
     rows = sample(games).to_dict("records")
     with Pool(workers) as pool:
         out = pd.DataFrame(pool.map(check, rows, chunksize=4))
-    out.to_csv("results/validate_integer_program.csv", index=False)
+    out.to_csv("results/analysis/validate_integer_program.csv", index=False)
     summarize(out)
 
 
