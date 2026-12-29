@@ -92,17 +92,20 @@ class Model:
     def require_equilibrium(self):
         """Only combinations where no driver can lower their cost by switching alone.
 
-        For each driver, best_switch is at most the cost of every route they could move
-        to, and the route they actually take may cost no more than best_switch."""
+        For each driver, best_switch is at most the cost of every other route they could
+        move to, and the route they actually take may cost no more than best_switch."""
         g = self.game
         uses = self.road_use()
         for d, routes in enumerate(g.strategies):
             best_switch = self.new_var(-np.inf, np.inf, integer=False)
-            for route in routes:
-                # best_switch <= cost of moving to this route
+            for r, route in enumerate(routes):
+                # best_switch <= cost of moving to this route, unless it is the chosen route
+                # (including the chosen route would force an exact equality, which some
+                # HiGHS versions handle badly)
                 terms, const = self.cost_if_moved(d, route, uses)
-                self.add_rule({**{v: -c for v, c in terms.items()}, best_switch: 1},
-                              -np.inf, const)
+                off = sum(g.a[road] * self.max_users[road] + g.b[road] for road in route) + 1
+                self.add_rule({**{v: -c for v, c in terms.items()}, best_switch: 1,
+                               self.takes[d, r]: -off}, -np.inf, const)
             for r, route in enumerate(routes):
                 # if the driver takes this route: its cost <= best_switch (+ tie tolerance)
                 terms, const = self.route_cost(route)
@@ -167,18 +170,37 @@ class Model:
         """Cheapest (or most expensive) combination that follows every rule.
         Returns (total cost, routes), or None if no combination does.
         Raises TimeoutError if the solver runs out of time."""
-        c = self.total_cost()
-        rules = coo_matrix((self.coefs, (self.rows, self.cols)),
-                           shape=(len(self.rule_min), len(self.lower)))
-        res = milp(-c if maximize else c, integrality=np.array(self.is_integer),
-                   bounds=Bounds(self.lower, self.upper),
-                   constraints=LinearConstraint(rules, self.rule_min, self.rule_max),
-                   options={"time_limit": time_limit, "mip_rel_gap": 1e-9})
+        res = self.run_solver(maximize, time_limit, presolve=True)
+        if res.status == 0 and not self.follows_rules(res.x):
+            # older HiGHS versions (e.g. SciPy 1.11) can return an invalid answer from
+            # their presolve step when no combination is left; ask again without it
+            res = self.run_solver(maximize, time_limit, presolve=False)
         if res.status == 2:  # infeasible: nothing follows the rules
             return None
         if res.status != 0:
             raise TimeoutError
         return self.routes_from(res.x)
+
+    def rule_matrix(self):
+        return coo_matrix((self.coefs, (self.rows, self.cols)),
+                          shape=(len(self.rule_min), len(self.lower)))
+
+    def run_solver(self, maximize, time_limit, presolve):
+        c = self.total_cost()
+        return milp(-c if maximize else c, integrality=np.array(self.is_integer),
+                    bounds=Bounds(self.lower, self.upper),
+                    constraints=LinearConstraint(self.rule_matrix(), self.rule_min,
+                                                 self.rule_max),
+                    options={"time_limit": time_limit, "mip_rel_gap": 1e-9,
+                             "presolve": presolve})
+
+    def follows_rules(self, x, tol=1e-6):
+        """True if the solver's answer actually satisfies every rule and bound."""
+        values = self.rule_matrix() @ x
+        return (np.all(values >= np.array(self.rule_min) - tol)
+                and np.all(values <= np.array(self.rule_max) + tol)
+                and np.all(x >= np.array(self.lower) - tol)
+                and np.all(x <= np.array(self.upper) + tol))
 
     def routes_from(self, solution):
         """The routes the solution picks, and their exact total cost (recomputed directly
